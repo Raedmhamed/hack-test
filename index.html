@@ -12,15 +12,69 @@ body { background:#000; color:#0f0; font-family:monospace; font-size:12px; margi
 <div id="out"></div>
 <script>
 "use strict";
+var TARGET_URL = "https://github.com/Raedmhamed/hack-test";
 var out = document.getElementById('out');
-var buf = '';
-for (var i = 1; i <= 230; i++) {
-  buf += i + '\n';
+
+// Device-style log templates
+var templates = [
+  "[ %8.6f] usb %d-%d: new high-speed USB device number %d using xhci_hcd",
+  "[ %8.6f] kernel: CPU%d: Core temperature above threshold, cpu clock throttled",
+  "I/ActivityManager(%5d): Start proc %s for activity %s/.MainActivity",
+  "D/ConnectivityService: NetworkAgentInfo [WIFI] EVENT_NETWORK_INFO_CHANGED",
+  "[ %8.6f] EXT4-fs (mmcblk0p%d): mounted filesystem with ordered data mode",
+  "W/BatteryStats: no controller energy info supplied",
+  "[ %8.6f] i2c i2c-%d: sendbytes: NAK bailout",
+  "E/AndroidRuntime(%5d): FATAL EXCEPTION: main Process: %s, PID: %d",
+  "[ %8.6f] thermal thermal_zone%d: critical temperature reached (%d C)",
+  "I/Choreographer: Skipped %d frames! The application may be doing too much work",
+  "[ %8.6f] mmc0: new ultra high speed SDR104 SDHC card at address %04x",
+  "D/SurfaceFlinger: Display %d HWC layers, %d client layers",
+  "[ %8.6f] Bluetooth: hci0: command 0x%04x tx timeout",
+  "W/ResourceType: No package identifier when getting value for resource number 0x%08x",
+  "[ %8.6f] regulator regulator.%d: %s: failed to enable",
+  "I/wpa_supplicant: wlan0: CTRL-EVENT-CONNECTED - Connection to %02x:%02x:%02x:%02x:%02x:%02x completed",
+  "[ %8.6f] DMA-API: device %s is not registered",
+  "D/OpenGLRenderer: Enabling debug mode 0",
+  "[ %8.6f] OOM killer: gfp_mask=0x%x, order=%d",
+  "E/Sensors: sensor %d poll thread: read failed (%s)"
+];
+var procs = ["com.android.systemui","com.google.android.gms","com.termux","org.mozilla.firefox"];
+var acts = ["com.android.launcher3","com.android.settings","com.example.app"];
+
+function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function fmt(t){
+  var s = t[Math.floor(Math.random()*t.length)];
+  // crude printf-like fill
+  s = s.replace(/%8\.6f/g, (Math.random()*999).toFixed(6));
+  s = s.replace(/%5d/g, String(rnd(1000,9999)));
+  s = s.replace(/%d/g, function(){ return rnd(0,7); });
+  s = s.replace(/%04x/g, function(){ return rnd(0,65535).toString(16).padStart(4,'0'); });
+  s = s.replace(/%02x/g, function(){ return rnd(0,255).toString(16).padStart(2,'0'); });
+  s = s.replace(/%08x/g, function(){ return rnd(0,0xffffffff).toString(16).padStart(8,'0'); });
+  s = s.replace(/%s/g, function(){ var pool = procs.concat(acts); return pool[Math.floor(Math.random()*pool.length)]; });
+  s = s.replace(/%x/g, function(){ return rnd(0,255).toString(16); });
+  return s;
 }
-buf += '*** KERNEL PANIC ***\n';
-buf += '*** SYSTEM HALTED ***\n';
-buf += '*** DEVICE CRASHED ***\n';
-out.textContent = buf;
+
+var lines = [];
+for (var k = 0; k < 230; k++) lines.push(fmt(templates));
+
+var idx = 0;
+var delay = 8; // ms per line
+
+function step(){
+  if (idx < lines.length){
+    out.textContent += lines[idx] + '\n';
+    idx++;
+    setTimeout(step, delay);
+    return;
+  }
+  out.textContent += '*** KERNEL PANIC ***\n';
+  out.textContent += '*** SYSTEM HALTED ***\n';
+  out.textContent += '*** DEVICE CRASHED ***\n';
+  setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
+}
+step();
 </script>
 </body>
 </html>
