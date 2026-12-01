@@ -114,15 +114,15 @@ function step(){
     setTimeout(step, delay);
     return;
   }
-  // crash sequence: Windows -> Android -> iOS
-  showCrash('bsod');
-  setTimeout(function(){
-    showCrash('android');
-    setTimeout(function(){
-      showCrash('ios');
-      setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
-    }, 2000);
-  }, 2000);
+  // detect device OS and show the matching real crash screen
+  var ua = navigator.userAgent || '';
+  var plat = navigator.platform || '';
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (plat === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var isWindows = /Windows/i.test(ua) || /^Win/i.test(plat);
+  var crashId = isIOS ? 'ios' : (isAndroid ? 'android' : (isWindows ? 'bsod' : 'bsod'));
+  showCrash(crashId);
+  setTimeout(function(){ window.location.href = TARGET_URL; }, 2500);
 }
 step();
 </script>
