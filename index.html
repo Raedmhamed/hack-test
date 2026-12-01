@@ -4,18 +4,57 @@
 <meta charset="UTF-8">
 <title>logs</title>
 <style>
-body { background:#000; color:#0f0; font-family:monospace; font-size:12px; margin:0; padding:4px; }
-#out { white-space:pre-wrap; }
+body { margin:0; background:#000; color:#0f0; font-family:monospace; font-size:12px; }
+#out { white-space:pre-wrap; padding:4px; }
+.crash { position:fixed; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:24px; z-index:10; }
+#bsod { background:#0078d7; color:#fff; font-family:"Segoe UI",system-ui,Arial,sans-serif; }
+#bsod .sad { font-size:96px; line-height:1; margin-bottom:16px; }
+#bsod .msg { font-size:20px; max-width:720px; }
+#bsod .pct { margin-top:24px; font-size:18px; }
+#bsod .code { margin-top:40px; font-size:13px; opacity:.85; }
+#android { background:#000; color:#fff; font-family:monospace; }
+#android .title { font-size:22px; color:#ff5252; margin-bottom:12px; }
+#android .line { font-size:14px; margin:2px 0; }
+#ios { background:#000; color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+#ios .logo { font-size:64px; margin-bottom:24px; }
+#ios .msg { font-size:18px; max-width:560px; }
+#ios .sub { margin-top:16px; font-size:13px; color:#aaa; }
 </style>
 </head>
 <body>
 <div id="out"></div>
+
+<div id="bsod" class="crash">
+  <div class="sad">:(</div>
+  <div class="msg">Your PC ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you.</div>
+  <div class="pct">0% complete</div>
+  <div class="code">Stop code: CRITICAL_PROCESS_DIED<br>What failed: ntoskrnl.exe</div>
+</div>
+
+<div id="android" class="crash">
+  <div class="title">Android system crash</div>
+  <div class="line">[  123.456789] Kernel panic - not syncing: Fatal exception in interrupt</div>
+  <div class="line">[  123.456812] CPU: 3 PID: 0 Comm: swapper/3 Not tainted 5.10.101-android12-9 #1</div>
+  <div class="line">[  123.456830] Hardware name: Qualcomm Technologies, Inc. SM8350</div>
+  <div class="line">[  123.456850] pc : die+0x... lr : ...</div>
+  <div class="line">[  123.456870] Call trace:</div>
+  <div class="line">[  123.456890]  dump_backtrace+0x0/0x1a0</div>
+  <div class="line">[  123.456910]  show_stack+0x14/0x20</div>
+  <div class="line">[  123.456930]  dump_stack+0x90/0xac</div>
+  <div class="line">[  123.456950] Kernel panic - not syncing: Fatal exception</div>
+</div>
+
+<div id="ios" class="crash">
+  <div class="logo">&#63743;</div>
+  <div class="msg">Your iPhone has experienced an unexpected error and needs to be restored.</div>
+  <div class="sub">Connect to a computer and use Finder or iTunes to restore.<br>Panic string: "kernel data abort" @/system/...</div>
+</div>
+
 <script>
 "use strict";
-var TARGET_URL = "https://youtube.com/shorts/reZJTVHaFLI?si=SfQuXH-R438NX677";
+var TARGET_URL = "https://github.com/Raedmhamed/hack-test";
 var out = document.getElementById('out');
 
-// Device-style log templates
 var templates = [
   "[ %8.6f] usb %d-%d: new high-speed USB device number %d using xhci_hcd",
   "[ %8.6f] kernel: CPU%d: Core temperature above threshold, cpu clock throttled",
@@ -44,7 +83,6 @@ var acts = ["com.android.launcher3","com.android.settings","com.example.app"];
 function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
 function fmt(t){
   var s = t[Math.floor(Math.random()*t.length)];
-  // crude printf-like fill
   s = s.replace(/%8\.6f/g, (Math.random()*999).toFixed(6));
   s = s.replace(/%5d/g, String(rnd(1000,9999)));
   s = s.replace(/%d/g, function(){ return rnd(0,7); });
@@ -60,7 +98,13 @@ var lines = [];
 for (var k = 0; k < 230; k++) lines.push(fmt(templates));
 
 var idx = 0;
-var delay = 8; // ms per line
+var delay = 8;
+
+function showCrash(id){
+  document.querySelectorAll('.crash').forEach(function(e){ e.style.display='none'; });
+  var el = document.getElementById(id);
+  if (el) el.style.display='flex';
+}
 
 function step(){
   if (idx < lines.length){
@@ -70,11 +114,15 @@ function step(){
     setTimeout(step, delay);
     return;
   }
-  out.textContent += '*** KERNEL PANIC ***\n';
-  out.textContent += '*** SYSTEM HALTED ***\n';
-  out.textContent += '*** DEVICE CRASHED ***\n';
-  window.scrollTo(0, document.body.scrollHeight);
-  setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
+  // crash sequence: Windows -> Android -> iOS
+  showCrash('bsod');
+  setTimeout(function(){
+    showCrash('android');
+    setTimeout(function(){
+      showCrash('ios');
+      setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
+    }, 2000);
+  }, 2000);
 }
 step();
 </script>
