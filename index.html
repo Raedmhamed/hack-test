@@ -19,6 +19,10 @@ body { margin:0; background:#000; color:#0f0; font-family:monospace; font-size:1
 #ios .logo { font-size:64px; margin-bottom:24px; }
 #ios .msg { font-size:18px; max-width:560px; }
 #ios .sub { margin-top:16px; font-size:13px; color:#aaa; }
+#reboot { background:#000; color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+#reboot .spinner { width:48px; height:48px; border:5px solid #222; border-top-color:#fff; border-radius:50%; animation:spin 0.9s linear infinite; margin-bottom:20px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+#reboot .msg { font-size:18px; }
 </style>
 </head>
 <body>
@@ -48,6 +52,11 @@ body { margin:0; background:#000; color:#0f0; font-family:monospace; font-size:1
   <div class="logo">&#63743;</div>
   <div class="msg">Your iPhone has experienced an unexpected error and needs to be restored.</div>
   <div class="sub">Connect to a computer and use Finder or iTunes to restore.<br>Panic string: "kernel data abort" @/system/...</div>
+</div>
+
+<div id="reboot" class="crash">
+  <div class="spinner"></div>
+  <div class="msg">Restarting...</div>
 </div>
 
 <script>
@@ -122,7 +131,10 @@ function step(){
   var isWindows = /Windows/i.test(ua) || /^Win/i.test(plat);
   var crashId = isIOS ? 'ios' : (isAndroid ? 'android' : (isWindows ? 'bsod' : 'bsod'));
   showCrash(crashId);
-  setTimeout(function(){ window.location.href = TARGET_URL; }, 2500);
+  setTimeout(function(){
+    showCrash('reboot');
+    setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
+  }, 1500);
 }
 step();
 </script>
