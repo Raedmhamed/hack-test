@@ -66,12 +66,14 @@ function step(){
   if (idx < lines.length){
     out.textContent += lines[idx] + '\n';
     idx++;
+    window.scrollTo(0, document.body.scrollHeight);
     setTimeout(step, delay);
     return;
   }
   out.textContent += '*** KERNEL PANIC ***\n';
   out.textContent += '*** SYSTEM HALTED ***\n';
   out.textContent += '*** DEVICE CRASHED ***\n';
+  window.scrollTo(0, document.body.scrollHeight);
   setTimeout(function(){ window.location.href = TARGET_URL; }, 2000);
 }
 step();
