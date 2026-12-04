@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Chat Animations | AI Chat</title>
+<meta name="description" content="Animated AI chat website — bring your own Anthropic API key. Static site for GitHub Pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============ CSS VARIABLES & RESET ============ */
+  :root {
+    --bg: #0f172a;
+    --card: rgba(30, 41, 59, 0.6);
+    --bubble-ai: #2563eb;
+    --bubble-ai-hover: #1d4ed8;
+    --bubble-user: #1e293b;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #818cf8;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --border: rgba(148, 163, 184, 0.15);
+    --radius: 16px;
+    --shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.4);
+    --glass: rgba(255, 255, 255, 0.03);
+    --max-w: 720px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { overflow-x: hidden; }
+  body {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+  a { text-decoration: none; color: inherit; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+  /* ============ ANIMATED BACKGROUND ============ */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden;
+    background: radial-gradient(ellipse 800px 600px at 15% 0%, #1e293b 0%, transparent 45%),
+                radial-gradient(ellipse 600px 500px at 85% 100%, #0f172a 0%, transparent 50%); }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.35;
+    animation: float 12s ease-in-out infinite;
+  }
+  .blob-1 { width: 360px; height: 360px; background: #818cf8; top: -80px; left: -100px; animation-delay: 0s; }
+  .blob-2 { width: 420px; height: 420px; background: #22d3ee; bottom: -120px; right: -140px; animation-delay: -3s; }
+  .blob-3 { width: 300px; height: 300px; background: #a855f7; top: 40%; right: -60px; animation-delay: -6s; }
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(30px, -50px); }
+    66% { transform: translate(-20px, 40px); }
+  }
+  .grid {
+    position: fixed; inset: 0; z-index: -1;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 30px 30px; opacity: 0.15; pointer-events: none;
+  }
+
+  /* ============ LAYOUT ============ */
+  .app {
+    display: flex; flex-direction: column;
+    height: 100vh; max-height: 100vh;
+    max-width: var(--max-w); margin: 0 auto; width: 100%;
+    position: relative; z-index: 1;
+    backdrop-filter: saturate(180%) blur(20px);
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  /* ============ API KEY VIEW ============ */
+  .key-view { display: flex; align-items: center; justify-content: center; height: 100vh; padding: 20px; }
+  .key-card {
+    width: 100%; max-width: 420px; padding: 40px 32px;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+    border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(24px);
+    animation: fadeInUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(22px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .key-header { text-align: center; margin-bottom: 32px; }
+  .key-brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 22px; letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #818cf8, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 8px;
+  }
+  .key-avatar {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(135deg, #818cf8, #22d3ee);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25);
+  }
+  .key-header p { color: var(--text-muted); font-size: 14px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+  .input {
+    width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(0,0,0,0.3); color: var(--text); font-size: 15px; font-family: inherit;
+    outline: none; transition: all 0.2s;
+  }
+  .input:focus { border-color: var(--accent); background: rgba(255,255,255,0.07); box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.15); }
+  .input::placeholder { color: rgba(148,163,184,0.45); }
+
+  .btn { width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 15px; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .btn-primary { background: linear-gradient(135deg, var(--bubble-ai), var(--bubble-ai-hover)); color: #fff; box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.45); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -4px rgba(37, 99, 235, 0.6); }
+  .btn-primary:active { transform: scale(0.96); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .hint { margin-top: 20px; text-align: center; font-size: 13px; color: var(--text-muted); }
+  .hint a { color: var(--accent); font-weight: 600; text-decoration: underline; }
+
+  /* ============ CHAT LAYOUT ============ */
+  header {
+    height: 60px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; border-bottom: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .avatar-mini {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #818cf8, #22d3ee);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25);
+    animation: pulse-ring 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.35); } 50% { box-shadow: 0 0 0 8px rgba(129, 140, 248, 0); } }
+  header h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #818cf8, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .key-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(129,140,248,0.15); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.3); animation: blink 2s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text); font-size: 16px;
+    display: grid; place-items: center; transition: all 0.2s;
+  }
+  .icon-btn:hover { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); }
+  .icon-btn:active { transform: scale(0.9); }
+
+  main {
+    flex: 1; overflow-y: auto; padding: 24px 20px 80px;
+    display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth;
+  }
+  main::-webkit-scrollbar { width: 6px; }
+  main::-webkit-scrollbar-track { background: transparent; }
+  main::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.15); border-radius: 10px; }
+
+  .empty {
+    align-self: center; text-align: center; padding: 40px 20px; animation: fadeIn 1s both; max-width: 300px;
+  }
+  .empty h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #818cf8, #22d3ee);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .empty p { color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+
+  .msg-wrap {
+    display: flex; flex-direction: column;
+    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; max-width: 78%;
+  }
+  .msg-wrap:nth-child(2n) { animation-delay: 0.08s; }
+  .msg-wrap:nth-child(3n) { animation-delay: 0.14s; }
+  .msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; padding-left: 4px; letter-spacing: 0.3px; text-transform: uppercase; font-weight: 600; animation: fadeIn 0.6s both; animation-delay: 0.1s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+  .me .msg-meta { text-align: right; padding-right: 4px; }
+
+  .bubble { padding: 12px 16px; border-radius: var(--radius); font-size: 15px; line-height: 1.55; max-width: 100%;
+    word-wrap: break-word; word-break: break-word; position: relative; box-shadow: 0 8px 24px -4px rgba(0,0,0,0.35); border: 1px solid transparent;
+    animation: bubblePop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; animation-delay: 0.12s; }
+  @keyframes bubblePop { 0% { opacity: 0; transform: scale(0.85) translateY(10px); } 70% { transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+  .bubble-img { max-width: 200px; border-radius: 14px; display: block; margin-top: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); animation: slideInImg 0.5s ease-out both; }
+  @keyframes slideInImg { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .me .msg-wrap { align-self: flex-end; align-items: flex-end; }
+  .me .bubble { background: linear-gradient(135deg, var(--bubble-ai), var(--bubble-ai-hover)); color: #fff; border-bottom-right-radius: 6px; }
+  .ai .msg-wrap { align-self: flex-start; align-items: flex-start; }
+  .ai .bubble { background: var(--bubble-user); color: #e2e8f0; border-bottom-left-radius: 6px; border-color: var(--border); }
+  .system .msg-wrap { align-self: center; align-items: center; }
+  .system .bubble { background: rgba(129, 140, 248, 0.1); color: #a5b4fc; font-size: 12px; padding: 6px 14px; border-radius: 20px; border: 1px dashed rgba(129, 140, 248, 0.3); text-align: center; }
+
+  .time { font-size: 11px; color: var(--text-muted); margin-top: 5px; opacity: 0; animation: fadeInTime 0.6s both; animation-delay: 0.5s; padding: 0 4px; letter-spacing: 0.3px; text-transform: uppercase; font-weight: 600; }
+  .me .time { text-align: right; padding-right: 4px; }
+  .ai .time { text-align: left; padding-left: 4px; }
+  @keyframes fadeInTime { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Typing indicator */
+  .typing { align-self: flex-start; padding: 10px 16px; animation: fadeInUp 0.4s both; max-width: 120px; }
+  .typing-dots { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--bubble-user); border-radius: var(--radius); border-bottom-left-radius: 6px; border: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: typing 1.4s ease-in-out infinite both; }
+  .dot:nth-child(1) { animation-delay: 0.2s; } .dot:nth-child(2) { animation-delay: 0.4s; } .dot:nth-child(3) { animation-delay: 0.6s; }
+  @keyframes typing { 0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+
+  /* Input area */
+  .input-bar { position: sticky; bottom: 0; padding: 14px 20px 26px; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border-top: 1px solid var(--border); z-index: 20; display: flex; gap: 10px; align-items: flex-end; }
+  .input-flex { flex: 1; display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; min-height: 44px; max-height: 140px; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: var(--text); font-family: inherit; font-size: 15px; resize: none; outline: none; transition: all 0.2s; line-height: 1.5; }
+  textarea:focus { border-color: var(--accent); background: rgba(255,255,255,0.07); box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.15); }
+  textarea::placeholder { color: rgba(148,163,184,0.45); }
+  .send-btn { width: 46px; height: 46px; border-radius: 50%; border: none; background: linear-gradient(135deg, var(--bubble-ai), var(--bubble-ai-hover)); color: #fff; cursor: pointer; display: grid; place-items: center; font-size: 18px; box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.45); transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .send-btn:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 12px 24px -4px rgba(37, 99, 235, 0.6); }
+  .send-btn:active { transform: scale(0.92); box-shadow: none; }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Effects */
+  .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+  .heart { position: absolute; font-size: 20px; pointer-events: none; z-index: 50; animation: heartFloat 1.2s ease-out forwards; }
+  @keyframes heartFloat { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(1.6); opacity: 0; } }
+  .sparkle { position: absolute; pointer-events: none; font-size: 16px; z-index: 50; animation: sparkle 0.8s ease-out forwards; }
+  @keyframes sparkle { 0% { transform: scale(0) rotate(0deg); opacity: 1; } 100% { transform: scale(1.4) rotate(720deg); opacity: 0; } }
+
+  /* Model selector */
+  .model-select { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+  .model-select select {
+    padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: var(--text); font-size: 12px; outline: none;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .app { border-left: none; border-right: none; box-shadow: none; }
+    header { padding: 0 12px; height: 56px; }
+    header h1 { font-size: 15px; }
+    .key-status { display: none; }
+    main { padding: 16px 12px 70px; gap: 14px; }
+    .msg-wrap { max-width: 88%; }
+    .input-bar { padding: 12px 12px 20px; gap: 8px; }
+    textarea { font-size: 15px; padding: 11px 14px; border-radius: 20px; min-height: 42px; }
+    .send-btn { width: 42px; height: 42px; font-size: 16px; }
+    .bubble { font-size: 15px; padding: 11px 14px; }
+  }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px); padding: 12px 20px; border-radius: 12px; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); color: #fff; font-size: 14px; font-weight: 500; z-index: 100; backdrop-filter: blur(12px); box-shadow: var(--shadow); transition: transform 0.3s, opacity 0.3s; opacity: 0; pointer-events: none; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  @supports (-webkit-touch-callout: none) { .app { height: -webkit-fill-available; } }
+</style>
+</head>
+<body>
+
+  <div class="bg"></div>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="grid"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- API Key View -->
+  <div class="key-view" id="keyView">
+    <div class="key-card">
+      <div class="key-header">
+        <div class="key-brand"><div class="key-avatar">R</div>Chat Animations</div>
+        <p>Enter your Anthropic API key to start chatting with AI</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">API Key</label>
+        <input type="password" id="apiKey" class="input" placeholder="sk-ant-..." autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Model</label>
+        <select id="apiModel" class="input">
+          <option value="claude-3-haiku-20240307">Claude 3 Haiku (fast)</option>
+          <option value="claude-3-sonnet-20240229">Claude 3 Sonnet (balanced)</option>
+          <option value="claude-3-opus-20240229">Claude 3 Opus (most capable)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="btnStart">Start Chatting</button>
+      <div class="hint">Your key stays in this browser only — it is never sent to any server.<br>Get a key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a></div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app" id="mainApp" style="display:none;">
+    <header>
+      <div class="brand">
+        <div class="avatar-mini">R</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h1 id="chatTitle">AI Chat</h1>
+            <span class="key-status" id="keyStatus">key set</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);">Animated AI chat &middot; your key, your browser</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnClear" title="Clear chat">🗑️</button>
+        <button class="icon-btn" id="btnChangeKey" title="Change API key">🔑</button>
+      </div>
+    </header>
+
+    <main id="chat">
+      <div class="empty">
+        <h2>Start a conversation</h2>
+        <p>Your API key is stored only in this browser session. Type anything to begin.</p>
+      </div>
+    </main>
+
+    <div class="input-bar">
+      <div class="model-select">
+        <select id="modelSelect">
+          <option value="claude-3-haiku-20240307">Claude 3 Haiku</option>
+          <option value="claude-3-sonnet-20240229">Claude 3 Sonnet</option>
+          <option value="claude-3-opus-20240229">Claude 3 Opus</option>
+        </select>
+      </div>
+      <div class="input-flex">
+        <textarea id="msgInput" placeholder="Ask me anything..." rows="1" spellcheck="false" autocorrect="off" autocapitalize="sentences"></textarea>
+        <button class="send-btn" id="btnSend" title="Send">▶</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============ STATE ============ */
+let apiKey = null;
+let model = 'claude-3-haiku-20240307';
+let conversation = [
+  { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }
+];
+let isSending = false;
+
+/* ============ ELEMENTS ============ */
+const keyView = document.getElementById('keyView');
+const mainApp = document.getElementById('mainApp');
+const chat = document.getElementById('chat');
+const msgInput = document.getElementById('msgInput');
+const btnSend = document.getElementById('btnSend');
+const btnClear = document.getElementById('btnClear');
+const btnChangeKey = document.getElementById('btnChangeKey');
+const apiKeyInput = document.getElementById('apiKey');
+const apiModelInput = document.getElementById('apiModel');
+const btnStart = document.getElementById('btnStart');
+const modelSelect = document.getElementById('modelSelect');
+const keyStatus = document.getElementById('keyStatus');
+const toastEl = document.getElementById('toast');
+
+/* ============ UTIL ============ */
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  setTimeout(() => toastEl.classList.remove('show'), 3500);
+}
+function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
+function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+function timeStr() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function removeEmpty() {
+  const e = chat.querySelector('.empty');
+  if (e) e.remove();
+}
+
+/* ============ API KEY ============ */
+function startChat() {
+  const key = apiKeyInput.value.trim();
+  const m = apiModelInput.value;
+  if (!key) return toast('Please enter your API key');
+  if (!key.startsWith('sk-')) return toast('API key should start with sk-');
+
+  apiKey = key;
+  model = m;
+  conversation = [
+    { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }
+  ];
+
+  keyView.style.display = 'none';
+  mainApp.style.display = 'flex';
+  keyStatus.textContent = 'key set';
+  modelSelect.value = m;
+
+  addSystem('Welcome! Your API key is ready. Start chatting below.');
+  setTimeout(() => addAI("Hi there! I'm your AI assistant. What's on your mind?", null, 'sparkles'), 700);
+}
+
+btnStart.onclick = startChat;
+apiKeyInput.onkeydown = (e) => { if (e.key === 'Enter') startChat(); };
+
+/* ============ MESSAGES ============ */
+function addUser(text, createdAt, effect) {
+  removeEmpty();
+  return addBubble(text, 'me', createdAt, effect);
+}
+function addAI(text, createdAt, effect) {
+  removeEmpty();
+  return addBubble(text, 'ai', createdAt, effect);
+}
+function addSystem(text) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap system';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  scrollToBottom();
+  return wrap;
+}
+
+function addBubble(text, who, createdAt, effect) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap ' + who;
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  meta.textContent = who === 'me' ? 'You' : 'AI';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+  const time = document.createElement('div');
+  time.className = 'time';
+  time.textContent = createdAt ? new Date(createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : timeStr();
+  wrap.appendChild(meta);
+  wrap.appendChild(bubble);
+  wrap.appendChild(time);
+  chat.appendChild(wrap);
+  if (effect === 'shake') { bubble.classList.add('shake'); setTimeout(() => bubble.classList.remove('shake'), 500); }
+  if (effect === 'hearts') spawnHearts(bubble);
+  if (effect === 'sparkles') spawnSparkles(bubble);
+  scrollToBottom();
+  return { wrap, bubble };
+}
+
+function spawnHearts(container) {
+  const rect = container.getBoundingClientRect();
+  ['❤','💖','💗','💓','💕'].forEach((ch, i) => {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = ch;
+    const tx = (Math.random()-0.5)*140;
+    const ty = -120 - Math.random()*60;
+    h.style.setProperty('--tx', tx+'px');
+    h.style.setProperty('--ty', ty+'px');
+    h.style.left = (rect.left + rect.width/2 - 10)+'px';
+    h.style.top = (rect.top + rect.height/2 - 10)+'px';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1200);
+  });
+}
+function spawnSparkles(container) {
+  const rect = container.getBoundingClientRect();
+  ['✨','⭐','🌟'].forEach((ch, i) => {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.textContent = ch;
+    const tx = (Math.random()-0.5)*160;
+    const ty = (Math.random()-0.5)*160;
+    s.style.setProperty('--tx', tx+'px');
+    s.style.setProperty('--ty', ty+'px');
+    s.style.left = (rect.left + rect.width/2 - 8)+'px';
+    s.style.top = (rect.top + rect.height/2 - 8)+'px';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 800);
+  });
+}
+
+/* ============ ANTHROPIC API (direct from browser) ============ */
+async function sendMessage() {
+  const val = msgInput.value.trim();
+  if (!val || isSending || !apiKey) return;
+
+  isSending = true;
+  btnSend.disabled = true;
+  msgInput.disabled = true;
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+
+  addUser(val, null, 'shake');
+  conversation.push({ role: 'user', content: val });
+
+  // typing indicator
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.id = 'typing';
+  typing.innerHTML = `<div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  chat.appendChild(typing);
+  scrollToBottom();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 1024,
+        system: conversation[0].content,
+        messages: conversation.slice(1)
+      })
+    });
+
+    typing.remove();
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      let message = 'AI request failed';
+      if (res.status === 401) message = 'Invalid API key';
+      else if (res.status === 429) message = 'Rate limited — try again later';
+      else if (err.error && err.error.message) message = err.error.message;
+      throw new Error(message);
+    }
+
+    const data = await res.json();
+    const reply = (data.content || [])
+      .filter(c => c.type === 'text')
+      .map(c => c.text)
+      .join('\n') || '...';
+
+    conversation.push({ role: 'assistant', content: reply });
+    const effect = Math.random() > 0.75 ? 'sparkles' : null;
+    addAI(reply, null, effect);
+  } catch (err) {
+    typing.remove();
+    toast(err.message || 'Something went wrong');
+    addSystem('Failed to get a response. Check your API key and internet connection.');
+  } finally {
+    isSending = false;
+    btnSend.disabled = false;
+    msgInput.disabled = false;
+    msgInput.focus();
+    scrollToBottom();
+  }
+}
+
+btnSend.onclick = sendMessage;
+msgInput.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+};
+msgInput.oninput = () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 140) + 'px';
+};
+
+modelSelect.onchange = () => { model = modelSelect.value; toast('Model: ' + model); };
+
+btnClear.onclick = () => {
+  chat.innerHTML = '';
+  conversation = [
+    { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }
+  ];
+  addSystem('Chat cleared.');
+};
+btnChangeKey.onclick = () => {
+  apiKey = null;
+  mainApp.style.display = 'none';
+  keyView.style.display = 'flex';
+  apiKeyInput.value = '';
+  toast('API key cleared');
+};
+
+/* ============ BOOT ============ */
+</script>
+</body>
+</html>

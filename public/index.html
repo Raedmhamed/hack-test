@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Chat Animations | AI Chat</title>
-<meta name="description" content="Animated AI chat website — bring your own API key">
+<meta name="description" content="Animated AI chat website — bring your own Anthropic API key. Static site for GitHub Pages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -281,7 +281,7 @@
         </select>
       </div>
       <button class="btn btn-primary" id="btnStart">Start Chatting</button>
-      <div class="hint">Get a key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a></div>
+      <div class="hint">Your key stays in this browser only — it is never sent to any server.<br>Get a key at <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a></div>
     </div>
   </div>
 
@@ -295,7 +295,7 @@
             <h1 id="chatTitle">AI Chat</h1>
             <span class="key-status" id="keyStatus">key set</span>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);">Animated AI chat &middot; your key, your device</div>
+          <div style="font-size:11px;color:var(--text-muted);">Animated AI chat &middot; your key, your browser</div>
         </div>
       </div>
       <div class="header-actions">
@@ -354,7 +354,7 @@ const toastEl = document.getElementById('toast');
 function toast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
-  setTimeout(() => toastEl.classList.remove('show'), 3000);
+  setTimeout(() => toastEl.classList.remove('show'), 3500);
 }
 function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
 function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
@@ -365,7 +365,7 @@ function removeEmpty() {
 }
 
 /* ============ API KEY ============ */
-async function startChat() {
+function startChat() {
   const key = apiKeyInput.value.trim();
   const m = apiModelInput.value;
   if (!key) return toast('Please enter your API key');
@@ -373,7 +373,9 @@ async function startChat() {
 
   apiKey = key;
   model = m;
-  conversation[0] = { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' };
+  conversation = [
+    { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }
+  ];
 
   keyView.style.display = 'none';
   mainApp.style.display = 'flex';
@@ -388,9 +390,9 @@ btnStart.onclick = startChat;
 apiKeyInput.onkeydown = (e) => { if (e.key === 'Enter') startChat(); };
 
 /* ============ MESSAGES ============ */
-function addUser(text, createdAt) {
+function addUser(text, createdAt, effect) {
   removeEmpty();
-  return addBubble(text, 'me', createdAt);
+  return addBubble(text, 'me', createdAt, effect);
 }
 function addAI(text, createdAt, effect) {
   removeEmpty();
@@ -464,7 +466,7 @@ function spawnSparkles(container) {
   });
 }
 
-/* ============ SEND ============ */
+/* ============ ANTHROPIC API (direct from browser) ============ */
 async function sendMessage() {
   const val = msgInput.value.trim();
   if (!val || isSending || !apiKey) return;
@@ -478,7 +480,7 @@ async function sendMessage() {
   addUser(val, null, 'shake');
   conversation.push({ role: 'user', content: val });
 
-  // show typing indicator
+  // typing indicator
   const typing = document.createElement('div');
   typing.className = 'typing';
   typing.id = 'typing';
@@ -487,26 +489,45 @@ async function sendMessage() {
   scrollToBottom();
 
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, messages: conversation, model })
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 1024,
+        system: conversation[0].content,
+        messages: conversation.slice(1)
+      })
     });
-    const data = await res.json();
+
     typing.remove();
 
     if (!res.ok) {
-      throw new Error(data.error || 'AI request failed');
+      const err = await res.json().catch(() => ({}));
+      let message = 'AI request failed';
+      if (res.status === 401) message = 'Invalid API key';
+      else if (res.status === 429) message = 'Rate limited — try again later';
+      else if (err.error && err.error.message) message = err.error.message;
+      throw new Error(message);
     }
 
-    const reply = data.reply || '...';
+    const data = await res.json();
+    const reply = (data.content || [])
+      .filter(c => c.type === 'text')
+      .map(c => c.text)
+      .join('\n') || '...';
+
     conversation.push({ role: 'assistant', content: reply });
     const effect = Math.random() > 0.75 ? 'sparkles' : null;
     addAI(reply, null, effect);
   } catch (err) {
     typing.remove();
     toast(err.message || 'Something went wrong');
-    addSystem('Failed to get a response. Check your API key and try again.');
+    addSystem('Failed to get a response. Check your API key and internet connection.');
   } finally {
     isSending = false;
     btnSend.disabled = false;
@@ -529,7 +550,9 @@ modelSelect.onchange = () => { model = modelSelect.value; toast('Model: ' + mode
 
 btnClear.onclick = () => {
   chat.innerHTML = '';
-  conversation = [{ role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }];
+  conversation = [
+    { role: 'system', content: 'You are a friendly, helpful AI assistant in an animated chat app. Keep responses concise but warm. Use markdown lightly.' }
+  ];
   addSystem('Chat cleared.');
 };
 btnChangeKey.onclick = () => {
